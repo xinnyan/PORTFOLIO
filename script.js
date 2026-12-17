@@ -60,13 +60,25 @@ const projects = [
   },
 ];
 
-const navigableProjects = projects.filter(
+const regularProjects = projects.filter(
   (project) => !project.homeOnly && project.pages.length > 0,
 );
-
-const fullPortfolioPages = [
+const homeOnlyProjects = projects.filter((project) => project.homeOnly);
+const moreWorksProject = regularProjects.find(
+  (project) => project.id === "more-works",
+);
+const specialProjects = [
+  ...regularProjects.filter((project) => project.id !== "more-works"),
+  ...homeOnlyProjects,
+  ...(moreWorksProject ? [moreWorksProject] : []),
+];
+const regularPortfolioPages = [
   "intro.png",
-  ...navigableProjects.flatMap((project) => project.pages),
+  ...regularProjects.flatMap((project) => project.pages),
+];
+const specialPortfolioPages = [
+  "intro.png",
+  ...specialProjects.flatMap((project) => project.pages),
 ];
 
 const imageSizes = {
@@ -88,22 +100,23 @@ const previousButton = document.querySelector("[data-previous-project]");
 const nextButton = document.querySelector("[data-next-project]");
 const projectLabel = document.querySelector("#current-project-label");
 
-let activeMode = "project";
+let activeMode = "full";
+let activeNavigation = regularProjects;
 let activeProjectId = null;
 let activeProjectIndex = -1;
-let currentPage = 1;
+let currentPage = "intro.png";
+let renderedPageSet = null;
 let lastFocusedElement = null;
 let loadFallback = null;
 let scrollFrame = null;
 let pageElements = [];
-let activeNavigation = navigableProjects;
 
 function projectById(projectId) {
   return projects.find((project) => project.id === projectId);
 }
 
 function projectIndexForPage(page) {
-  return navigableProjects.findIndex((project) => project.pages.includes(page));
+  return activeNavigation.findIndex((project) => project.pages.includes(page));
 }
 
 function createPlaceholderArtwork() {
@@ -141,9 +154,7 @@ function createProjectCard(project) {
     circle.textContent = "→";
 
     card.append(label, circle);
-    card.addEventListener("click", () => {
-      openProject(project.id);
-    });
+    card.addEventListener("click", () => openProject(project.id));
     return card;
   }
 
@@ -178,9 +189,7 @@ function createProjectCard(project) {
 
   body.append(title, subtitle);
   card.append(media, body);
-  card.addEventListener("click", () => {
-    openProject(project.id);
-  });
+  card.addEventListener("click", () => openProject(project.id));
   return card;
 }
 
@@ -267,8 +276,32 @@ function createPages(pages, title) {
   loadFallback = window.setTimeout(completeLoading, 4000);
 }
 
+function renderPageSet(kind) {
+  if (renderedPageSet === kind) return;
+
+  const isSpecial = kind === "special";
+  renderedPageSet = kind;
+  createPages(
+    isSpecial ? specialPortfolioPages : regularPortfolioPages,
+    isSpecial ? "作品集" : "完整作品集",
+  );
+}
+
+function syncProjectHeading(projectIndex) {
+  const project = activeNavigation[projectIndex];
+
+  if (!project) {
+    viewerKicker.textContent = "2023–2026";
+    viewerTitle.textContent = "完整作品集";
+    return;
+  }
+
+  viewerKicker.textContent = project.badge;
+  viewerTitle.textContent = project.title;
+}
+
 function updateProjectControls(projectIndex) {
-  if (activeMode === "full" && projectIndex < 0) {
+  if (projectIndex < 0) {
     if (previousButton) previousButton.disabled = false;
     if (nextButton) nextButton.disabled = activeNavigation.length === 0;
     if (projectLabel) projectLabel.textContent = "完整作品集";
@@ -284,51 +317,61 @@ function updateProjectControls(projectIndex) {
   }
 }
 
-function showProject(projectId) {
-  const project = projectById(projectId);
-  const projectIndex = activeNavigation.findIndex((item) => item.id === projectId);
-  if (!project || projectIndex < 0) return;
+function scrollToPageFile(pageFile, behavior = "auto") {
+  const target = pageElements.find((page) => page.dataset.page === pageFile);
+  if (!target || !reader) return;
 
-  activeMode = project.homeOnly ? "home-only" : "project";
-  activeProjectId = project.id;
-  activeProjectIndex = projectIndex;
-  currentPage = project.pages[0] || "";
-  viewerKicker.textContent = project.badge;
-  viewerTitle.textContent = project.title;
-  updateProjectControls(projectIndex);
-  createPages(project.pages, project.title);
+  currentPage = pageFile;
+  activeProjectIndex = projectIndexForPage(pageFile);
+  activeProjectId = activeNavigation[activeProjectIndex]?.id || null;
+  updateProjectControls(activeProjectIndex);
+  syncProjectHeading(activeProjectIndex);
+
+  reader.scrollTo({
+    top: Math.max(
+      0,
+      target.getBoundingClientRect().top -
+        reader.getBoundingClientRect().top +
+        reader.scrollTop -
+        10,
+    ),
+    behavior,
+  });
 }
 
 function openProject(projectId) {
-  prepareOverlay();
   const project = projectById(projectId);
-  if (project?.homeOnly) {
-    const moreIndex = navigableProjects.findIndex(
-      (item) => item.id === "more-works",
-    );
-    activeNavigation = [
-      ...navigableProjects.slice(0, moreIndex),
-      project,
-      ...navigableProjects.slice(moreIndex),
-    ];
-  } else {
-    activeNavigation = navigableProjects;
-  }
-  showProject(projectId);
+  if (!project) return;
+
+  prepareOverlay();
+  activeNavigation = project.homeOnly ? specialProjects : regularProjects;
+  activeMode = project.homeOnly ? "home-only" : "project";
+  activeProjectId = project.id;
+  activeProjectIndex = activeNavigation.findIndex(
+    (item) => item.id === project.id,
+  );
+  renderPageSet(project.homeOnly ? "special" : "regular");
+  updateProjectControls(activeProjectIndex);
+  syncProjectHeading(activeProjectIndex);
+
+  window.requestAnimationFrame(() => {
+    scrollToPageFile(project.pages[0] || "intro.png");
+  });
   closeButton?.focus({ preventScroll: true });
 }
 
 function openFullPortfolio() {
   prepareOverlay();
   activeMode = "full";
+  activeNavigation = regularProjects;
   activeProjectId = null;
   activeProjectIndex = -1;
-  activeNavigation = navigableProjects;
-  currentPage = fullPortfolioPages[0];
-  viewerKicker.textContent = "2023–2026";
-  viewerTitle.textContent = "完整作品集";
+  activeProjectId = null;
+  renderPageSet("regular");
+  reader.scrollTop = 0;
+  currentPage = "intro.png";
   updateProjectControls(-1);
-  createPages(fullPortfolioPages, "完整作品集");
+  syncProjectHeading(-1);
   closeButton?.focus({ preventScroll: true });
 }
 
@@ -346,46 +389,51 @@ function closeOverlay() {
 }
 
 function updatePageFromScroll() {
-  if (activeMode !== "full" || !pageElements.length) return;
+  if (!pageElements.length) return;
 
   const anchor = reader.getBoundingClientRect().top + reader.clientHeight * 0.2;
-  let visiblePage = fullPortfolioPages[0];
+  const atBottom =
+    reader.scrollTop + reader.clientHeight >= reader.scrollHeight - 4;
+  let visiblePage = atBottom
+    ? pageElements[pageElements.length - 1].dataset.page
+    : pageElements[0].dataset.page;
 
-  for (const pageElement of pageElements) {
-    if (pageElement.getBoundingClientRect().top <= anchor) {
-      visiblePage = pageElement.dataset.page;
-    } else {
-      break;
+  if (!atBottom) {
+    for (const pageElement of pageElements) {
+      if (pageElement.getBoundingClientRect().top <= anchor) {
+        visiblePage = pageElement.dataset.page;
+      } else {
+        break;
+      }
     }
   }
 
   currentPage = visiblePage;
   activeProjectIndex = projectIndexForPage(visiblePage);
+  activeProjectId = activeNavigation[activeProjectIndex]?.id || null;
   updateProjectControls(activeProjectIndex);
+  syncProjectHeading(activeProjectIndex);
 }
 
 function goToRelativeProject(offset) {
-  if (activeMode === "full") {
-    const targetIndex =
-      activeProjectIndex < 0
-        ? offset > 0
-          ? 0
-          : -1
-        : activeProjectIndex + offset;
-    if (targetIndex >= 0 && targetIndex < activeNavigation.length) {
-      showProject(activeNavigation[targetIndex].id);
-    }
-    return;
-  }
-
-  const targetIndex = activeProjectIndex + offset;
+  const targetIndex =
+    activeProjectIndex < 0
+      ? offset > 0
+        ? 0
+        : -1
+      : activeProjectIndex + offset;
   const target = activeNavigation[targetIndex];
-  if (!target) return;
+  if (!target || !target.pages.length) return;
 
   if (activeMode === "home-only" && !target.homeOnly) {
-    activeNavigation = navigableProjects;
+    activeNavigation = regularProjects;
+    activeMode = "project";
+    renderPageSet("regular");
   }
-  showProject(target.id);
+
+  window.requestAnimationFrame(() => {
+    scrollToPageFile(target.pages[0]);
+  });
 }
 
 renderProjects();
@@ -401,7 +449,7 @@ nextButton?.addEventListener("click", () => goToRelativeProject(1));
 reader?.addEventListener(
   "scroll",
   () => {
-    if (activeMode !== "full" || scrollFrame) return;
+    if (scrollFrame) return;
     scrollFrame = window.requestAnimationFrame(() => {
       scrollFrame = null;
       updatePageFromScroll();

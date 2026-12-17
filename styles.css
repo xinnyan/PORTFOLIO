@@ -937,11 +937,11 @@ body.portfolio-open {
   }
 
   .project-card[data-project-id="social-media"] {
-    order: 3;
+    order: 5;
   }
 
   .project-card[data-project-id="give-me-four"] {
-    order: 2;
+    order: 3;
   }
 
   .project-card[data-project-id="calendar"] {
@@ -950,19 +950,19 @@ body.portfolio-open {
 
   .project-card[data-project-id="more-works"] {
     order: 6;
-    justify-self: center;
+    justify-self: stretch;
     width: 100%;
     aspect-ratio: 1 / 1;
-    border: 1px solid rgba(17, 17, 15, 0.14);
-    background: var(--white);
+    border: 0;
+    background: transparent;
   }
 
   .project-card[data-project-id="pop-up-book"] {
-    order: 5;
+    order: 4;
   }
 
   .project-card[data-project-id="fifth-project"] {
-    order: 4;
+    order: 2;
   }
 
   .project-card--more-works {
@@ -1042,6 +1042,11 @@ body.portfolio-open {
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
     color: var(--ink);
     font-size: 10px;
+  }
+
+  .about-actions .primary-button {
+    border-color: #b4cd7b;
+    background: #d3e6ad;
   }
 
   .about-actions .download-link {
