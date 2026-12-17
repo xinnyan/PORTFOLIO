@@ -923,45 +923,46 @@ body.portfolio-open {
     grid-row: auto;
     grid-column: auto;
     justify-self: stretch;
+    align-self: stretch;
+    width: 100%;
+    margin-top: 0;
   }
 
   .project-card[data-project-id="social-media"] {
     order: 3;
-    align-self: start;
-    justify-self: start;
-    width: 80%;
-    margin-top: 8px;
   }
 
   .project-card[data-project-id="give-me-four"] {
     order: 2;
-    width: 96%;
-    margin-top: 0;
   }
 
   .project-card[data-project-id="calendar"] {
     order: 1;
-    width: 100%;
-    margin-top: 12px;
   }
 
   .project-card[data-project-id="more-works"] {
     order: 6;
     justify-self: center;
     width: 100%;
-    margin-top: 20px;
+    aspect-ratio: 1 / 1;
+    border: 1px solid rgba(17, 17, 15, 0.14);
+    background: var(--white);
   }
 
   .project-card[data-project-id="pop-up-book"] {
     order: 5;
-    width: 88%;
-    margin-top: 18px;
   }
 
   .project-card[data-project-id="fifth-project"] {
     order: 4;
-    width: 92%;
-    margin-top: 10px;
+  }
+
+  .project-card--more-works {
+    justify-content: center;
+  }
+
+  .more-works-circle {
+    width: 64px;
   }
 
   .project-card:hover {

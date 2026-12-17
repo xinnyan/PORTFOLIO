@@ -14,13 +14,13 @@ const projects = [
     tone: "project",
   },
   {
-    id: "social-media",
-    title: "小红书官方账号运营",
-    subtitle: "Social media operations & video",
-    cover: "./assets/work-experience.jpg",
+    id: "fifth-project",
+    title: "翻花首饰",
+    subtitle: "Traditional Craft & Modern Design",
+    cover: "./assets/project5.png",
     pages: ["fanhua1.jpg", "fanhua2.jpg", "fanhua3.jpg", "fanhua4.jpg"],
-    badge: "WORK EXPERIENCE",
-    tone: "work",
+    badge: "PROJECT",
+    tone: "project",
   },
   {
     id: "give-me-four",
@@ -41,14 +41,14 @@ const projects = [
     tone: "project",
   },
   {
-    id: "fifth-project",
-    title: "翻花首饰",
-    subtitle: "Traditional Craft & Modern Design",
-    cover: "./assets/project5.png",
-    pages: ["fanhua1.jpg", "fanhua2.jpg", "fanhua3.jpg", "fanhua4.jpg"],
-    badge: "PROJECT",
-    tone: "project",
-    includeInNavigation: false,
+    id: "social-media",
+    title: "小红书官方账号运营",
+    subtitle: "Social media operations & video",
+    cover: "./assets/work-experience.jpg",
+    pages: ["media1.jpg", "media2.jpg", "media3.jpg"],
+    badge: "WORK EXPERIENCE",
+    tone: "work",
+    homeOnly: true,
   },
   {
     id: "more-works",
@@ -61,7 +61,7 @@ const projects = [
 ];
 
 const navigableProjects = projects.filter(
-  (project) => project.includeInNavigation !== false && project.pages.length > 0,
+  (project) => !project.homeOnly && project.pages.length > 0,
 );
 
 const fullPortfolioPages = [
@@ -289,7 +289,7 @@ function showProject(projectId) {
   const projectIndex = activeNavigation.findIndex((item) => item.id === projectId);
   if (!project || projectIndex < 0) return;
 
-  activeMode = "project";
+  activeMode = project.homeOnly ? "home-only" : "project";
   activeProjectId = project.id;
   activeProjectIndex = projectIndex;
   currentPage = project.pages[0] || "";
@@ -302,9 +302,18 @@ function showProject(projectId) {
 function openProject(projectId) {
   prepareOverlay();
   const project = projectById(projectId);
-  activeNavigation = project?.pages.length && project.includeInNavigation !== false
-    ? navigableProjects
-    : [project].filter(Boolean);
+  if (project?.homeOnly) {
+    const moreIndex = navigableProjects.findIndex(
+      (item) => item.id === "more-works",
+    );
+    activeNavigation = [
+      ...navigableProjects.slice(0, moreIndex),
+      project,
+      ...navigableProjects.slice(moreIndex),
+    ];
+  } else {
+    activeNavigation = navigableProjects;
+  }
   showProject(projectId);
   closeButton?.focus({ preventScroll: true });
 }
@@ -370,9 +379,13 @@ function goToRelativeProject(offset) {
   }
 
   const targetIndex = activeProjectIndex + offset;
-  if (targetIndex >= 0 && targetIndex < activeNavigation.length) {
-    showProject(activeNavigation[targetIndex].id);
+  const target = activeNavigation[targetIndex];
+  if (!target) return;
+
+  if (activeMode === "home-only" && !target.homeOnly) {
+    activeNavigation = navigableProjects;
   }
+  showProject(target.id);
 }
 
 renderProjects();
