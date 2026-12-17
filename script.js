@@ -1,165 +1,334 @@
-const PAGE_COUNT = 21;
-const PAGE_WIDTH = 1684;
-const PAGE_HEIGHT = 1191;
 const projects = [
-  { page: 4, start: 4, end: 7 },
-  { page: 8, start: 8, end: 13 },
-  { page: 14, start: 14, end: 17 },
-  { page: 18, start: 18, end: 19 },
-  { page: 20, start: 20, end: 21 },
+  {
+    id: "calendar",
+    title: "《湖山岁月历》立体日历设计",
+    subtitle: "Cultural product & storytelling",
+    cover: "./assets/project2.jpg",
+    pages: [
+      "calender1.jpg",
+      "calender2.jpg",
+      "calender3.jpg",
+      "calender4.jpg",
+    ],
+    badge: "PROJECT",
+    tone: "project",
+  },
+  {
+    id: "social-media",
+    title: "小红书官方账号运营",
+    subtitle: "Social media operations & video",
+    cover: "./assets/work-experience.jpg",
+    pages: ["fanhua1.jpg", "fanhua2.jpg", "fanhua3.jpg", "fanhua4.jpg"],
+    badge: "WORK EXPERIENCE",
+    tone: "work",
+  },
+  {
+    id: "give-me-four",
+    title: "Give Me Four！NFC 交互活动",
+    subtitle: "Interactive experience & campaign",
+    cover: "./assets/project1.jpg",
+    pages: ["nfc1.jpg", "nfc2.jpg", "nfc3.jpg", "nfc4.jpg", "nfc5.jpg"],
+    badge: "PROJECT",
+    tone: "project",
+  },
+  {
+    id: "pop-up-book",
+    title: "立体书《和馆长的一天》",
+    subtitle: "Personal narrative & paper craft",
+    cover: "./assets/project3.jpg",
+    pages: ["popup1.jpg", "popup2.jpg"],
+    badge: "PROJECT",
+    tone: "project",
+  },
+  {
+    id: "fifth-project",
+    title: "翻花首饰",
+    subtitle: "Traditional Craft & Modern Design",
+    cover: "./assets/project5.png",
+    pages: ["fanhua1.jpg", "fanhua2.jpg", "fanhua3.jpg", "fanhua4.jpg"],
+    badge: "PROJECT",
+    tone: "project",
+    includeInNavigation: false,
+  },
+  {
+    id: "more-works",
+    title: "更多作品",
+    subtitle: "Selected projects & archive",
+    cover: "./assets/more.jpg",
+    pages: ["more.jpg"],
+    badge: "MORE WORKS",
+  },
 ];
 
+const navigableProjects = projects.filter(
+  (project) => project.includeInNavigation !== false && project.pages.length > 0,
+);
+
+const fullPortfolioPages = [
+  "intro.png",
+  ...navigableProjects.flatMap((project) => project.pages),
+];
+
+const imageSizes = {
+  "intro.png": [3508, 2480],
+};
+
 const overlay = document.querySelector("#portfolio-overlay");
+const projectGrid = document.querySelector("#project-grid");
+const stage = document.querySelector("#project-stage");
 const reader = document.querySelector("#portfolio-reader");
 const pagesContainer = document.querySelector("#portfolio-pages");
-const stage = document.querySelector(".portfolio-stage");
+const emptyState = document.querySelector("#portfolio-empty");
 const loadingMessage = document.querySelector(".portfolio-loading");
-const openButton = document.querySelector("[data-open-portfolio]");
-const projectLinks = [...document.querySelectorAll("[data-project-index]")];
-const moreWorksLink = document.querySelector("[data-more-works]");
+const viewerTitle = document.querySelector("#viewer-title");
+const viewerKicker = document.querySelector("#viewer-kicker");
+const openFullButtons = [...document.querySelectorAll("[data-open-full]")];
 const closeButton = document.querySelector("[data-close-portfolio]");
 const previousButton = document.querySelector("[data-previous-project]");
 const nextButton = document.querySelector("[data-next-project]");
-const pageLabel = document.querySelector("#current-page-label");
+const projectLabel = document.querySelector("#current-project-label");
 
+let activeMode = "project";
+let activeProjectId = null;
+let activeProjectIndex = -1;
 let currentPage = 1;
 let lastFocusedElement = null;
-let hasLoadedAnyPage = false;
-let scrollFrame = null;
 let loadFallback = null;
+let scrollFrame = null;
 let pageElements = [];
+let activeNavigation = navigableProjects;
 
-function pageImagePath(page) {
-  return `./assets/portfolio${page}.jpg`;
+function projectById(projectId) {
+  return projects.find((project) => project.id === projectId);
 }
 
 function projectIndexForPage(page) {
-  return projects.findIndex(
-    (project) => page >= project.start && page <= project.end,
-  );
+  return navigableProjects.findIndex((project) => project.pages.includes(page));
 }
 
-function updateControls() {
-  const projectIndex = projectIndexForPage(currentPage);
-  if (previousButton) previousButton.disabled = projectIndex === 0;
-  if (nextButton) nextButton.disabled = projectIndex === projects.length - 1;
-  if (pageLabel) pageLabel.textContent = `第 ${currentPage} / ${PAGE_COUNT} 页`;
-}
+function createPlaceholderArtwork() {
+  const artwork = document.createElement("span");
+  artwork.className = "placeholder-artwork";
+  artwork.setAttribute("aria-hidden", "true");
 
-function completeLoading() {
-  hasLoadedAnyPage = true;
-  window.clearTimeout(loadFallback);
-  stage?.classList.add("is-loaded");
-}
-
-function showLoadError(error, page) {
-  console.error(error);
-  if (loadingMessage && page === 1) {
-    loadingMessage.textContent = "图片加载失败，请检查网络后重试。";
+  for (let index = 0; index < 4; index += 1) {
+    artwork.append(document.createElement("span"));
   }
+
+  const number = document.createElement("strong");
+  number.textContent = "05";
+  artwork.append(number);
+  return artwork;
 }
 
-function createPages() {
-  if (!pagesContainer) return;
+function createProjectCard(project) {
+  const card = document.createElement("button");
+  card.type = "button";
+  card.className = "project-card";
+  card.dataset.projectId = project.id;
+  card.setAttribute("aria-label", `查看项目：${project.title}`);
 
-  const fragment = document.createDocumentFragment();
-  pageElements = [];
+  if (project.id === "more-works") {
+    card.classList.add("project-card--more-works");
 
-  for (let page = 1; page <= PAGE_COUNT; page += 1) {
-    const pageElement = document.createElement("section");
-    pageElement.className = "portfolio-page";
-    pageElement.dataset.page = String(page);
-    pageElement.setAttribute("aria-label", `作品集第 ${page} 页`);
+    const label = document.createElement("span");
+    label.className = "more-works-label";
+    label.textContent = "MORE WORKS";
 
+    const circle = document.createElement("span");
+    circle.className = "more-works-circle";
+    circle.setAttribute("aria-hidden", "true");
+    circle.textContent = "→";
+
+    card.append(label, circle);
+    card.addEventListener("click", () => {
+      openProject(project.id);
+    });
+    return card;
+  }
+
+  const media = document.createElement("span");
+  media.className = "project-card-media";
+
+  if (project.cover) {
     const image = document.createElement("img");
-    image.src = pageImagePath(page);
-    image.alt = `朱欣彦作品集第 ${page} 页`;
-    image.draggable = false;
-    image.setAttribute("draggable", "false");
-    image.width = PAGE_WIDTH;
-    image.height = PAGE_HEIGHT;
+    image.src = project.cover;
+    image.alt = project.title;
+    image.loading = "lazy";
     image.decoding = "async";
-    image.loading = page === 1 ? "eager" : "lazy";
-
-    if (page === 1) {
-      image.fetchPriority = "high";
-    }
-
-    image.addEventListener(
-      "load",
-      () => {
-        if (page === 1) completeLoading();
-      },
-      { once: true },
-    );
-
-    image.addEventListener(
-      "error",
-      () => {
-        pageElement.classList.add("has-error");
-        showLoadError(new Error(`Failed to load portfolio page ${page}`), page);
-      },
-      { once: true },
-    );
-
-    pageElement.append(image);
-    fragment.append(pageElement);
-    pageElements.push(pageElement);
+    image.draggable = false;
+    media.append(image);
+  } else {
+    media.append(createPlaceholderArtwork());
   }
 
-  pagesContainer.replaceChildren(fragment);
-}
+  const badge = document.createElement("span");
+  badge.className = `card-status card-status--${project.tone || "project"}`;
+  badge.textContent = project.badge;
+  media.append(badge);
 
-function pageTopWithinReader(pageElement) {
-  return (
-    pageElement.getBoundingClientRect().top -
-    reader.getBoundingClientRect().top +
-    reader.scrollTop
-  );
-}
+  const body = document.createElement("span");
+  body.className = "project-card-body";
 
-function scrollToPage(page, behavior = "auto") {
-  const normalized = Math.min(PAGE_COUNT, Math.max(1, page));
-  const target = pageElements[normalized - 1];
-  if (!target || !reader) return;
+  const title = document.createElement("strong");
+  title.textContent = project.title;
 
-  currentPage = normalized;
-  updateControls();
-  reader.scrollTo({
-    top: Math.max(0, pageTopWithinReader(target) - 10),
-    behavior,
+  const subtitle = document.createElement("small");
+  subtitle.textContent = project.subtitle;
+
+  body.append(title, subtitle);
+  card.append(media, body);
+  card.addEventListener("click", () => {
+    openProject(project.id);
   });
+  return card;
 }
 
-function openViewer(projectIndex = -1) {
-  if (!overlay) return;
+function renderProjects() {
+  const cards = projects.map(createProjectCard);
+  projectGrid.replaceChildren(...cards);
+}
+
+function prepareOverlay() {
+  if (overlay.classList.contains("is-open")) return;
 
   lastFocusedElement = document.activeElement;
   document.body.classList.add("portfolio-open");
   overlay.removeAttribute("inert");
   overlay.setAttribute("aria-hidden", "false");
   overlay.classList.add("is-open");
-  openButton?.setAttribute("aria-expanded", "true");
-
-  if (!hasLoadedAnyPage) {
-    window.clearTimeout(loadFallback);
-    loadFallback = window.setTimeout(completeLoading, 4000);
-  }
-
-  const page = projectIndex >= 0 ? projects[projectIndex].page : 1;
-  window.requestAnimationFrame(() => {
-    scrollToPage(page);
-    closeButton?.focus({ preventScroll: true });
-  });
 }
 
-function closeViewer() {
+function completeLoading() {
+  window.clearTimeout(loadFallback);
+  stage.classList.add("is-loaded");
+}
+
+function showLoadError(error) {
+  console.error(error);
+  if (loadingMessage) {
+    loadingMessage.textContent = "图片加载失败，请检查路径后重试。";
+  }
+}
+
+function createPages(pages, title) {
+  pageElements = [];
+  pagesContainer.replaceChildren();
+  window.clearTimeout(loadFallback);
+  stage.classList.remove("is-loaded", "is-empty");
+
+  if (!pages.length) {
+    reader.hidden = true;
+    emptyState.hidden = false;
+    stage.classList.add("is-loaded", "is-empty");
+    return;
+  }
+
+  reader.hidden = false;
+  emptyState.hidden = true;
+  loadingMessage.textContent = "正在加载作品…";
+
+  const fragment = document.createDocumentFragment();
+
+  pages.forEach((pageFile, index) => {
+    const pageElement = document.createElement("section");
+    pageElement.className = "portfolio-page";
+    pageElement.dataset.page = pageFile;
+    pageElement.setAttribute("aria-label", `${title}第 ${index + 1} 页`);
+
+    const image = document.createElement("img");
+    const [imageWidth, imageHeight] = imageSizes[pageFile] || [1684, 1191];
+    image.src = `./assets/${pageFile}`;
+    image.alt = `${title}第 ${index + 1} 页`;
+    image.width = imageWidth;
+    image.height = imageHeight;
+    image.decoding = "async";
+    image.loading = index === 0 ? "eager" : "lazy";
+    image.draggable = false;
+    image.setAttribute("draggable", "false");
+
+    if (index === 0) {
+      image.fetchPriority = "high";
+      image.addEventListener("load", completeLoading, { once: true });
+      image.addEventListener(
+        "error",
+        () => showLoadError(new Error(`Failed to load page ${pageFile}`)),
+        { once: true },
+      );
+    }
+
+    pageElement.append(image);
+    fragment.append(pageElement);
+    pageElements.push(pageElement);
+  });
+
+  pagesContainer.replaceChildren(fragment);
+  reader.scrollTop = 0;
+  loadFallback = window.setTimeout(completeLoading, 4000);
+}
+
+function updateProjectControls(projectIndex) {
+  if (activeMode === "full" && projectIndex < 0) {
+    if (previousButton) previousButton.disabled = false;
+    if (nextButton) nextButton.disabled = activeNavigation.length === 0;
+    if (projectLabel) projectLabel.textContent = "完整作品集";
+    return;
+  }
+
+  if (previousButton) previousButton.disabled = projectIndex === 0;
+  if (nextButton) {
+    nextButton.disabled = projectIndex >= activeNavigation.length - 1;
+  }
+  if (projectLabel) {
+    projectLabel.textContent = `项目 ${projectIndex + 1} / ${activeNavigation.length}`;
+  }
+}
+
+function showProject(projectId) {
+  const project = projectById(projectId);
+  const projectIndex = activeNavigation.findIndex((item) => item.id === projectId);
+  if (!project || projectIndex < 0) return;
+
+  activeMode = "project";
+  activeProjectId = project.id;
+  activeProjectIndex = projectIndex;
+  currentPage = project.pages[0] || "";
+  viewerKicker.textContent = project.badge;
+  viewerTitle.textContent = project.title;
+  updateProjectControls(projectIndex);
+  createPages(project.pages, project.title);
+}
+
+function openProject(projectId) {
+  prepareOverlay();
+  const project = projectById(projectId);
+  activeNavigation = project?.pages.length && project.includeInNavigation !== false
+    ? navigableProjects
+    : [project].filter(Boolean);
+  showProject(projectId);
+  closeButton?.focus({ preventScroll: true });
+}
+
+function openFullPortfolio() {
+  prepareOverlay();
+  activeMode = "full";
+  activeProjectId = null;
+  activeProjectIndex = -1;
+  activeNavigation = navigableProjects;
+  currentPage = fullPortfolioPages[0];
+  viewerKicker.textContent = "2023–2026";
+  viewerTitle.textContent = "完整作品集";
+  updateProjectControls(-1);
+  createPages(fullPortfolioPages, "完整作品集");
+  closeButton?.focus({ preventScroll: true });
+}
+
+function closeOverlay() {
   if (!overlay) return;
 
   overlay.classList.remove("is-open");
   overlay.setAttribute("aria-hidden", "true");
   overlay.setAttribute("inert", "");
-  openButton?.setAttribute("aria-expanded", "false");
   document.body.classList.remove("portfolio-open");
 
   if (lastFocusedElement instanceof HTMLElement) {
@@ -168,67 +337,58 @@ function closeViewer() {
 }
 
 function updatePageFromScroll() {
-  if (!reader || !pageElements.length) return;
+  if (activeMode !== "full" || !pageElements.length) return;
 
   const anchor = reader.getBoundingClientRect().top + reader.clientHeight * 0.2;
-  let visiblePage = 1;
+  let visiblePage = fullPortfolioPages[0];
 
   for (const pageElement of pageElements) {
     if (pageElement.getBoundingClientRect().top <= anchor) {
-      visiblePage = Number(pageElement.dataset.page);
+      visiblePage = pageElement.dataset.page;
     } else {
       break;
     }
   }
 
-  if (visiblePage !== currentPage) {
-    currentPage = visiblePage;
-    updateControls();
+  currentPage = visiblePage;
+  activeProjectIndex = projectIndexForPage(visiblePage);
+  updateProjectControls(activeProjectIndex);
+}
+
+function goToRelativeProject(offset) {
+  if (activeMode === "full") {
+    const targetIndex =
+      activeProjectIndex < 0
+        ? offset > 0
+          ? 0
+          : -1
+        : activeProjectIndex + offset;
+    if (targetIndex >= 0 && targetIndex < activeNavigation.length) {
+      showProject(activeNavigation[targetIndex].id);
+    }
+    return;
+  }
+
+  const targetIndex = activeProjectIndex + offset;
+  if (targetIndex >= 0 && targetIndex < activeNavigation.length) {
+    showProject(activeNavigation[targetIndex].id);
   }
 }
 
-createPages();
-updateControls();
+renderProjects();
 
-openButton?.addEventListener("click", (event) => {
-  event.preventDefault();
-  openViewer();
+openFullButtons.forEach((button) => {
+  button.addEventListener("click", openFullPortfolio);
 });
 
-projectLinks.forEach((link) => {
-  link.addEventListener("click", (event) => {
-    event.preventDefault();
-    const index = Number(link.dataset.projectIndex);
-    openViewer(Number.isInteger(index) ? index : -1);
-  });
-});
-
-moreWorksLink?.addEventListener("click", (event) => {
-  event.preventDefault();
-  openViewer(4);
-});
-
-previousButton?.addEventListener("click", () => {
-  const projectIndex = projectIndexForPage(currentPage);
-  if (projectIndex > 0) {
-    scrollToPage(projects[projectIndex - 1].page);
-  }
-});
-
-nextButton?.addEventListener("click", () => {
-  const projectIndex = projectIndexForPage(currentPage);
-  const nextIndex = projectIndex < 0 ? 0 : projectIndex + 1;
-  if (nextIndex < projects.length) {
-    scrollToPage(projects[nextIndex].page);
-  }
-});
-
-closeButton?.addEventListener("click", closeViewer);
+closeButton?.addEventListener("click", closeOverlay);
+previousButton?.addEventListener("click", () => goToRelativeProject(-1));
+nextButton?.addEventListener("click", () => goToRelativeProject(1));
 
 reader?.addEventListener(
   "scroll",
   () => {
-    if (scrollFrame) return;
+    if (activeMode !== "full" || scrollFrame) return;
     scrollFrame = window.requestAnimationFrame(() => {
       scrollFrame = null;
       updatePageFromScroll();
@@ -246,7 +406,7 @@ pagesContainer?.addEventListener("contextmenu", (event) => {
 document.addEventListener("keydown", (event) => {
   if (!overlay?.classList.contains("is-open")) return;
 
-  if (event.key === "Escape") closeViewer();
+  if (event.key === "Escape") closeOverlay();
   if (event.key === "ArrowLeft") previousButton?.click();
   if (event.key === "ArrowRight") nextButton?.click();
 });
