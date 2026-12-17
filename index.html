@@ -15,8 +15,8 @@
     <meta property="og:type" content="website" />
     <title>朱欣彦作品集 | Xinyan Zhu Portfolio</title>
     <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./styles.css?v=20261217-19" />
-    <script src="./script.js?v=20261217-19" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=20261217-20" />
+    <script src="./script.js?v=20261217-20" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -65,27 +65,33 @@
           <h2 id="about-title">关于我</h2>
         </div>
 
-        <figure class="about-page">
-          <img
-            src="./assets/intro.png"
-            alt="朱欣彦个人介绍"
-            width="3508"
-            height="2480"
-            draggable="false"
-          />
-        </figure>
+        <div class="about-stage">
+          <figure class="about-page">
+            <picture>
+              <source
+                media="(max-width: 680px)"
+                srcset="./assets/intro2.png"
+              />
+              <img
+                src="./assets/intro.png"
+                alt="朱欣彦个人介绍"
+                draggable="false"
+              />
+            </picture>
+          </figure>
 
-        <div class="about-actions">
-          <button
-            class="primary-button primary-button--dark"
-            type="button"
-            data-open-full
-          >
-            打开完整作品集
-          </button>
-          <a class="download-link" href="./portfolio.pdf" download>
-            下载作品集
-          </a>
+          <div class="about-actions">
+            <button
+              class="primary-button primary-button--dark"
+              type="button"
+              data-open-full
+            >
+              打开完整作品集
+            </button>
+            <a class="download-link" href="./portfolio.pdf" download>
+              下载作品集
+            </a>
+          </div>
         </div>
       </section>
     </main>

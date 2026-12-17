@@ -529,6 +529,14 @@ h1 {
   -webkit-user-select: none;
 }
 
+.about-stage {
+  position: relative;
+}
+
+.about-page picture {
+  display: block;
+}
+
 .about-page::after {
   position: absolute;
   inset: 0;
@@ -1010,13 +1018,34 @@ body.portfolio-open {
   }
 
   .about-actions {
-    gap: 15px 20px;
-    margin-top: 18px;
+    position: absolute;
+    z-index: 4;
+    top: 12px;
+    right: 12px;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    margin: 0;
   }
 
   .primary-button {
     padding: 10px 17px;
     font-size: 14px;
+  }
+
+  .about-actions .primary-button,
+  .about-actions .download-link {
+    padding: 8px 12px;
+    border: 1px solid rgba(17, 17, 15, 0.22);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    color: var(--ink);
+    font-size: 10px;
+  }
+
+  .about-actions .download-link {
+    opacity: 1;
   }
 
   .overlay-bar {
