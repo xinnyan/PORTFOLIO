@@ -45,7 +45,7 @@ const projects = [
     title: "小红书官方账号运营",
     subtitle: "Social media operations & video",
     cover: "./assets/work-experience.jpg",
-    pages: ["media1.jpg", "media2.jpg", "media3.jpg"],
+    pages: ["media1.jpg", "media2.jpg", "media3.jpg", "media3.jpg"],
     badge: "WORK EXPERIENCE",
     tone: "work",
     homeOnly: true,
